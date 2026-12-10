@@ -1,7 +1,7 @@
 {
-  "id": "com.example.vitals",
+  "id": "org.turtleos.vitals",
   "name": "System Vitals",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "apiVersion": 1,
   "description": "CPU, GPU, memory, network, power and sensor readings in the top bar.",
   "author": "Turtle Shell",
@@ -12,5 +12,10 @@
   "icon": "icons/vitals-symbolic.svg",
   "categories": [
     "system"
+  ],
+  "screenshots": [
+    "docs/menu.png",
+    "docs/bars.png",
+    "docs/gauge.png"
   ]
 }

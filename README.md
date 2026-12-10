@@ -1,142 +1,142 @@
-# System Vitals: an example Turtle Extension
+# System Vitals
 
-Shows how the system is doing in the top bar, as compact gauges or numbers,
-with every reading in its menu. It's modeled on the
-[Vitals](https://github.com/corecoding/Vitals) GNOME extension.
+System Vitals puts small live meters for CPU, memory, temperature and network in the
+[Turtle Shell](https://github.com/project-turtle/turtle-shell) top bar. Click it for a
+menu with every reading your computer reports: each CPU core, memory pressure, GPU load,
+battery health, fan speeds and disk space.
+
+![The System Vitals menu](docs/menu.png)
 
 ## Install
 
-In Turtle Shell, open **Settings → Extensions → + → GitHub Repository…** and enter
-`project-turtle/turtle-vitals` (or paste `https://github.com/project-turtle/turtle-vitals`),
-or run:
+In Turtle Shell, open Settings → Extensions, click **+**, choose **GitHub Repository…**
+and enter `project-turtle/turtle-vitals`. You can also run this in a terminal:
 
 ```sh
 turtle-ext install github:project-turtle/turtle-vitals
 ```
 
-It follows the latest release and updates itself once a day. To stay on one
-release, pin its tag: `github:project-turtle/turtle-vitals@v1.0.0`.
+Turtle Shell checks for a new release once a day and installs it for you.
+
+## The top bar
+
+The first time it runs, System Vitals adds itself to the right side of the top bar.
+Right-click it to choose what it shows. The **Top Bar** submenu in its menu has the same
+settings, and the menu stays open while you change them.
+
+| Label | What it shows |
+|---|---|
+| CPU | How busy the processor is, overall or one bar per core |
+| CPU°C | The processor temperature |
+| GPU | How busy the graphics card is (AMD and NVIDIA) |
+| GPU°C | The graphics card temperature |
+| RAM | Memory in use, with a thin bar for swap and a colored dot for memory pressure |
+| ↑ ↓ | Upload and download speed |
+| R W | Disk reads and writes per second (off at first) |
+| PWR, CHG | Power use: the battery's draw (CHG while charging), or the processor plus graphics card on a desktop |
+
+CPU, GPU and RAM come in four styles.
+
+| Style | Example |
+|---|---|
+| Bars (the default) | ![Bars](docs/bars.png) |
+| Value | ![Value](docs/value.png) |
+| Precise Value | The same as Value with one decimal, like "7.0%" |
+| Gauge | ![Gauge](docs/gauge.png) |
+
+Fills are light blue, turn yellow at 60% and red at 85%. Numbers stay white until they
+reach yellow or red. Turn off **Colors** to make everything white.
+
+The dot next to RAM shows memory pressure, which is how often programs wait for memory.
+It is green below 5% of the time, yellow below 20% and red above that. It also turns red
+when every program is stuck waiting at least 5% of the time. The dot keeps its colors
+even with **Colors** off.
+
+With **CPU Usage → Per Core**, numbers add up across cores, so 4 busy cores read 400%.
+The gauge always shows the share of the whole processor.
+
+If you turn everything off, a + in a circle stays in the top bar so you can still find
+and right-click it.
+
+## The menu
+
+The menu starts with a graph of each CPU core. Below it are these sections:
+
+- **Processor**: usage, clock speed, the fastest core, temperature and load.
+- **Memory**: used, available, cached, swap and pressure.
+- **Graphics**: the card's name, load, video memory, temperature and power.
+- **Network**: upload and download speed, totals since startup and Wi-Fi signal.
+- **Storage**: read and write speed, and the free space and size of `/`.
+- **Power**: battery level, state, draw, time left, energy, health and charge cycles,
+  plus processor and graphics card watts.
+- **Sensors**: every temperature, fan and voltage sensor the system reports.
+- **System**: uptime, process count and load average.
+
+Graphics, Power and Sensors appear only when the computer has them. The button at the
+bottom opens System Monitor.
+
+## Settings
+
+Right-click System Vitals, or open **Top Bar** in its menu, to change:
+
+- which readings show in the top bar, and the style for CPU, GPU and RAM
+- CPU usage as one bar or one per core
+- colors, the swap bar and the pressure dot
+- network speed in bits or bytes
+- °C or °F
+- how often it updates: every 1, 2 (the default) or 5 seconds
+
+## What it reads
+
+System Vitals reads from `/proc` and `/sys` without blocking the shell. Some readings
+appear only in the menu, like sensors, clock speeds, Wi-Fi and free space. It reads
+those only while the menu is open. It never wakes a sleeping graphics card, so on a laptop with
+two GPUs the second one stays off. It makes no network requests.
+
+## Known limits
+
+- It can't show GPU usage on Intel graphics. Intel drivers don't report it in a file the
+  extension can read, so the GPU meter hides itself on Intel-only computers.
+- Processor power on a desktop may be missing. Many distributions let only root read
+  the processor's energy counter. Without it, the power reading counts only the
+  graphics card.
+- It doesn't show your public IP address, because looking it up needs a web service.
 
 ## Develop
 
-From a clone of this repository:
+Link your clone of this repository to load it from the folder, and reload it whenever a
+file changes:
 
 ```sh
 turtle-ext link .
-turtle-ext watch com.example.vitals    # reload whenever a file changes
-turtle-ext logs com.example.vitals --follow
+turtle-ext watch org.turtleos.vitals
+turtle-ext logs org.turtleos.vitals --follow
 ```
 
-The first time, it's added to the top bar. Right-click it to choose what it
-shows and its style. The **Top Bar** submenu in its menu has every setting,
-and changing one there leaves the menu open.
-
-## What it shows
-
-| Top bar | What it is | Where it comes from |
-|---|---|---|
-| **CPU** | Overall usage, or per core | `/proc/stat` |
-| **CPU°C** | The CPU temperature ("CPU°C" over "40°") | hwmon (`coretemp`, `k10temp`, `zenpower`) or the thermal zone |
-| **GPU** | GPU busy % (AMD; NVIDIA through `nvidia-smi`) | `gpu_busy_percent`, `nvidia-smi` |
-| **GPU°C** | The GPU temperature | the GPU's hwmon, `nvidia-smi` |
-| **RAM** | Used memory (total minus available), a slim **swap** bar, and the **pressure dot** | `/proc/meminfo`, `/proc/pressure/memory` |
-| **↑ ↓** | Upload and download on physical interfaces | `/proc/net/dev` |
-| **R W** (off by default) | Disk read and write on whole disks | `/proc/diskstats` |
-| **PWR / CHG** | Power drawn: the battery's rate (CHG while charging), or the CPU package plus the GPU on a desktop | `power_supply`, RAPL `energy_uj`, amdgpu `power1_average` |
-
-CPU, GPU and RAM have four **styles**:
-
-| Style | Looks like |
+| File | What it does |
 |---|---|
-| **Bars** (default) | Stacked letters and a capsule that fills up; per core, one slim bar each |
-| **Value** | "CPU" over "7%" |
-| **Precise Value** | "CPU" over "7.0%" |
-| **Gauge** | An arc filled up to the value, a needle pointing at it, and "CPU" under the needle's pivot |
+| `extension.js` | The top bar control, its menu and its right-click settings |
+| `sensors.js` | Finds the sensors once, then reads them every update |
+| `meters.js` | Draws the top bar meters with Cairo |
+| `format.js` | Formats numbers like `754Kb`, `12W` and `52 °C` |
 
-Temperatures are separate items ("Show CPU Temperature"), so either can show
-without the other. Next to bars or a gauge they read "CPU°C" over "40°". As
-values, a temperature shown with its usage joins it: "CPU" over "7% 40°".
+The shell draws the top bar shadow under the meters, so the extension draws none.
+[Pomodoro Timer](https://github.com/project-turtle/turtle-pomodoro) has a step-by-step
+guide to writing Turtle Shell extensions.
 
-In Value, Precise Value and Gauge there's one meter per item, with no swap bar.
-In Gauge, the pressure dot is the needle's pivot.
-With **CPU Usage → Per Core**, the values add up per core: 100% is one full
-core, so 4 busy cores read 400%. The gauge always shows the share of the whole
-CPU.
+## Release
 
-**Colors** (on by default): fills are light blue, yellow at 60% and red at
-85%. Numbers stay white until they reach yellow or red. With Colors off,
-everything is white. The pressure dot keeps its colors because they're all it
-shows. It's green while tasks wait for memory less than 5% of the time (PSI
-`some avg10`), yellow below 20%, and red above that, or when every task is
-stalled (`full avg10`) 5% of the time or more.
-
-With nothing chosen, a + in a circle (also the extension's icon) stands in, so the control can still be
-found and right-clicked.
-
-The menu has a per-core graph and these submenus: **Processor** (usage,
-frequency, fastest core, temperature, load), **Memory** (used, available,
-cached, swap, pressure), **Graphics**, **Network** (rates, totals since boot,
-Wi-Fi signal), **Storage** (read and write rates, free space on `/`),
-**Power** (battery level, state, rate, time left, energy, health, cycles, CPU
-package and GPU watts), **Sensors** (every hwmon temperature, fan, and
-voltage), and **System** (uptime, processes, load average). It ends with
-**System Monitor**.
-
-Settings (kept in `ctx.store`) are what the top bar shows (each usage and each
-temperature), the style, CPU usage (overall or per core), colors, the swap bar, the
-pressure dot, network units (bits or bytes), °C or °F, and how often it updates
-(1, 2, or 5 seconds; 2 by default).
-
-## How it works
-
-| File | What it holds |
-|---|---|
-| `extension.js` | The control (`ctx.registerControl`), its top bar indicator (`createIndicatorActor`), menu (`buildMenu`), and right-click settings (`getContextSettings`) |
-| `sensors.js` | Finds the machine's sensors once, then reads them asynchronously each tick (rates are deltas between two samples) |
-| `meters.js` | The top bar blocks: `St.DrawingArea`s drawn with Cairo and Pango in the theme's foreground color |
-| `format.js` | Number formatting (`754Kb`, `12W`, `1.2 GB`, `52 °C`) |
-
-The shell draws the top bar's shadow under a custom indicator, from what the
-indicator draws, so it matches the bar's labels and icons. The extension draws
-no shadow of its own.
-
-To keep it light, it:
-
-- reads files asynchronously, so a slow sensor never blocks the shell;
-- reads values that only the menu shows (all hwmon sensors, frequencies, load,
-  uptime, Wi-Fi, free space) only while the menu is open; and
-- never reads a runtime-suspended device. Reading an idle hybrid laptop's
-  discrete GPU could wake it.
-
-## Not included
-
-- **Intel GPU usage.** i915 and xe expose busyness only through perf, so the
-  GPU meter is hidden on Intel-only machines.
-- **Public IP.** Vitals looks it up on a web service, and this extension makes
-  no network requests.
-- **CPU package power** may need root. Many distributions make RAPL's
-  `energy_uj` readable by root only. Without it, a desktop's power reading
-  shows only what the GPU reports.
-
-## Releasing
-
-1. Bump `"version"` in `manifest.json` and commit it.
-2. Tag the commit `v<version>` and push the tag:
+1. Change `"version"` in `manifest.json` and commit.
+2. Tag the commit with the same version and push both:
 
    ```sh
-   git tag v1.0.1 && git push origin main v1.0.1
+   git tag v1.2.0
+   git push origin main v1.2.0
    ```
 
-The [Release workflow](.github/workflows/release.yml) checks that the tag
-matches the manifest, builds `com.example.vitals-<version>.turtle-ext` with
-`scripts/package.sh` (a ZIP of the committed files, minus the paths marked
-`export-ignore` in `.gitattributes`), and publishes it as a GitHub release.
-Installed copies pick it up on their next daily update check
-(`turtle-ext update` checks now).
+The [release workflow](.github/workflows/release.yml) checks that the tag matches the
+manifest. It then builds `org.turtleos.vitals-<version>.turtle-ext` and publishes it as a
+GitHub release. `scripts/package.sh` builds the same file on your computer.
 
-To build a package locally: `scripts/package.sh` (installs with
-`turtle-ext install <file>.turtle-ext`).
-
-## License
-
-GPL-2.0-or-later (see `LICENSE`).
+System Vitals is based on the [Vitals](https://github.com/corecoding/Vitals) GNOME
+extension. It is licensed under GPL-2.0-or-later. See `LICENSE`.

@@ -7,7 +7,7 @@
 // (sensors.js), read asynchronously every couple of seconds. What only the
 // menu shows is read while the menu is open.
 //
-// Try it: turtle-ext link examples/vitals
+// Try it: turtle-ext link . in this folder.
 
 import Clutter from 'gi://Clutter';
 import Shell from 'gi://Shell';
