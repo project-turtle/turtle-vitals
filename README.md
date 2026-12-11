@@ -30,7 +30,7 @@ settings, and the menu stays open while you change them.
 | CPU°C | The processor temperature |
 | GPU | How busy the graphics card is (AMD and NVIDIA) |
 | GPU°C | The graphics card temperature |
-| RAM | Memory in use, with a thin bar for swap and a colored dot for memory pressure |
+| RAM | Memory in use, with swap next to it (a thin bar, or its own SWAP gauge in the Gauge style) and a colored dot for memory pressure |
 | ↑ ↓ | Upload and download speed |
 | R W | Disk reads and writes per second (off at first) |
 | PWR, CHG | Power use: the battery's draw (CHG while charging), or the processor plus graphics card on a desktop |
@@ -53,7 +53,7 @@ when every program is stuck waiting at least 5% of the time. The dot keeps its c
 even with **Colors** off.
 
 With **CPU Usage → Per Core**, numbers add up across cores, so 4 busy cores read 400%.
-The gauge always shows the share of the whole processor.
+In the Gauge style, Per Core shows CPU as bars, one per core.
 
 If you turn everything off, a + in a circle stays in the top bar so you can still find
 and right-click it.
@@ -81,7 +81,7 @@ Right-click System Vitals, or open **Top Bar** in its menu, to change:
 
 - which readings show in the top bar, and the style for CPU, GPU and RAM
 - CPU usage as one bar or one per core
-- colors, the swap bar and the pressure dot
+- colors, swap next to memory and the pressure dot
 - network speed in bits or bytes
 - °C or °F
 - how often it updates: every 1, 2 (the default) or 5 seconds

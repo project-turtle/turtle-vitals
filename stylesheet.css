@@ -4,6 +4,11 @@
   spacing: 12px;
 }
 
+/* A meter and its temperature, RAM and its swap gauge. */
+.vitals-pair {
+  spacing: 5px;
+}
+
 .vitals-summary {
   spacing: 6px;
 }

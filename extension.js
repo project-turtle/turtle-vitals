@@ -171,8 +171,13 @@ export default class VitalsExtension {
         const s = this._snapshot;
         if (!s || !this._control)
             return;
+        // A swap gauge comes and goes with swap.
+        if (this._hasSwap() !== this._barSwap) {
+            for (const bar of this._bars)
+                this._fillBar(bar);
+        }
         for (const bar of this._bars)
-            bar.get_children().forEach(block => block.update());
+            this._blocks(bar).forEach(block => block.update());
         const mem = s.mem.total ? s.mem.used / s.mem.total : 0;
         this._control.subtitle = `CPU ${Format.percent(s.cpu.total)} · RAM ${Format.percent(mem)}`;
         if (this._summary?.mapped)
@@ -211,19 +216,48 @@ export default class VitalsExtension {
 
     _fillBar(bar) {
         bar.destroy_all_children();
-        const shown = BLOCKS.filter(key => this._settings.show[key] && this._available(key));
-        // As values, a temperature shown with its usage joins it ("CPU" over
-        // "7% 40°"); otherwise it's on its own ("CPU°C" over "40°").
-        const joined = ['value', 'precise'].includes(this._settings.style)
-            ? shown.filter(key => key.endsWith('Temp') && shown.includes(key.slice(0, -4)))
-            : [];
+        const settings = this._settings;
+        const shown = BLOCKS.filter(key => settings.show[key] && this._available(key));
+        const asValues = ['value', 'precise'].includes(settings.style);
+        // A temperature shown with its usage goes with it: as values it
+        // joins it ("CPU" over "7% 40°"); otherwise it sits close after it.
+        const paired = shown.filter(key => key.endsWith('Temp') && shown.includes(key.slice(0, -4)));
+        // As gauges, swap is a gauge of its own, close after RAM.
+        this._barSwap = this._hasSwap();
+        const swapGauge = settings.style === 'gauge' && settings.swapBar && this._barSwap;
         for (const key of shown) {
-            if (!joined.includes(key))
-                bar.add_child(this._makeBlock(key, {withTemp: joined.includes(`${key}Temp`)}));
+            if (paired.includes(key))
+                continue;
+            const block = this._makeBlock(key, {withTemp: asValues && paired.includes(`${key}Temp`)});
+            const partner = !asValues && paired.includes(`${key}Temp`) ? this._makeBlock(`${key}Temp`)
+                : key === 'memory' && swapGauge ? this._swapBlock()
+                    : null;
+            bar.add_child(partner ? this._pair(block, partner) : block);
         }
         // Nothing chosen: a sign, so the control can still be found.
         if (bar.get_n_children() === 0)
             bar.add_child(new EmptyBlock());
+    }
+
+    // Two blocks that belong together, closer than the rest.
+    _pair(...blocks) {
+        const pair = new St.BoxLayout({
+            style_class: 'vitals-pair',
+            y_expand: true,
+            y_align: Clutter.ActorAlign.FILL,
+        });
+        blocks.forEach(block => pair.add_child(block));
+        return pair;
+    }
+
+    // Every block of a bar (some sit in pairs).
+    _blocks(bar) {
+        return bar.get_children().flatMap(child =>
+            child.has_style_class_name('vitals-pair') ? child.get_children() : [child]);
+    }
+
+    _hasSwap() {
+        return this._snapshot?.mem.swapTotal > 0;
     }
 
     /**
@@ -239,16 +273,17 @@ export default class VitalsExtension {
      * @param {Function} [params.temp] - () → °C or null, shown after the
      *   value (value styles only)
      * @param {Function} [params.dot] - () → a color or null
+     * @param {string} [params.style] - a style other than the chosen one
      * @returns {Clutter.Actor}
      */
-    _usageBlock({label, fraction, percent, maxPercent, bars, temp, dot}) {
+    _usageBlock({label, fraction, percent, maxPercent, bars, temp, dot, style}) {
         const settings = this._settings;
         const common = () => ({
             label,
             dot: dot?.() ?? null,
             colors: settings.colors,
         });
-        switch (settings.style) {
+        switch (style ?? settings.style) {
         case 'value':
         case 'precise': {
             const digits = settings.style === 'precise' ? 1 : 0;
@@ -314,6 +349,9 @@ export default class VitalsExtension {
                     };
                 },
                 temp: withTemp ? cpuTemp : null,
+                // One gauge can't show every core: per core, gauges are bars.
+                style: settings.style === 'gauge' && settings.cpuMode === 'cores' &&
+                    this._sensors.cpuCount > 1 ? 'bar' : undefined,
             });
         }
         case 'gpu':
@@ -375,6 +413,19 @@ export default class VitalsExtension {
 
     // The power drawn: the battery's rate when it has one, else the CPU
     // package (RAPL) plus the GPU.
+    // The swap gauge (gauge style; the bars style has a slim bar instead).
+    _swapBlock() {
+        return new GaugeBlock(() => {
+            const mem = this._snapshot?.mem;
+            return {
+                label: 'SWAP',
+                value: mem?.swapTotal ? mem.swapUsed / mem.swapTotal : 0,
+                dot: null,
+                colors: this._settings.colors,
+            };
+        });
+    }
+
     _powerModel() {
         const power = this._snapshot?.power;
         const battery = power?.battery;
@@ -618,7 +669,7 @@ export default class VitalsExtension {
         };
         b.addSeparator();
         toggle('colors', 'Colors');
-        toggle('swapBar', 'Swap Bar Next to Memory');
+        toggle('swapBar', 'Swap Next to Memory');
         if (this._sensors.hasPressure)
             toggle('pressureDot', 'Memory Pressure Dot');
         const radio = (key, title, options) => {
