@@ -31,9 +31,9 @@ settings, and the menu stays open while you change them.
 | GPU | How busy the graphics card is (AMD and NVIDIA) |
 | GPU°C | The graphics card temperature |
 | RAM | Memory in use, with swap next to it (a thin bar, or its own SWAP gauge in the Gauge style) and a colored dot for memory pressure |
+| PWR, CHG | Power use: the battery's draw (CHG while charging), or the processor plus graphics card on a desktop |
 | ↑ ↓ | Upload and download speed |
 | R W | Disk reads and writes per second (off at first) |
-| PWR, CHG | Power use: the battery's draw (CHG while charging), or the processor plus graphics card on a desktop |
 
 CPU, GPU and RAM come in four styles.
 

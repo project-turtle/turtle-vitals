@@ -28,7 +28,7 @@ import {
 import {Sensors} from './sensors.js';
 
 // What the top bar can show, in order.
-const BLOCKS = ['cpu', 'cpuTemp', 'gpu', 'gpuTemp', 'memory', 'network', 'disk', 'power'];
+const BLOCKS = ['cpu', 'cpuTemp', 'gpu', 'gpuTemp', 'memory', 'power', 'network', 'disk'];
 const BLOCK_NAMES = {
     cpu: 'CPU',
     cpuTemp: 'CPU Temperature',
